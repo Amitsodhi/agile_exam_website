@@ -563,9 +563,9 @@ function renderAnswerInput(q) {
         input.addEventListener("change", () => {
           let selectedValue;
           if (multi) {
-            selectedValue = Array.from(container.querySelectorAll(`input[name="${escapeHtml(key)}"]:checked`)).map(el => el.value);
+            selectedValue = Array.from(container.querySelectorAll("input:checked")).map(el => el.value);
           } else {
-            selectedValue = container.querySelector(`input[name="${escapeHtml(key)}"]:checked`)?.value || "";
+            selectedValue = container.querySelector("input:checked")?.value || "";
           }
           saveSelection(q, selectedValue);
           if (results[key] === "correct" || results[key] === "wrong") {
