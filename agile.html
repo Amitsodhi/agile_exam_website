@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agile Q&A Practice</title>
+<style>
+:root {
+  --bg:#f4f6fb; --card:#ffffff; --ink:#172033; --muted:#667085;
+  --accent:#3559e0; --accent2:#233fa8; --border:#dfe4ee;
+  --good:#1f7a4d; --warn:#8a5b00;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background:linear-gradient(180deg,#eef2ff 0,#f7f8fc 240px); color:var(--ink);
+}
+.app { max-width:1000px; margin:auto; padding:28px 18px 60px; }
+.hero {
+  background:linear-gradient(135deg,#2038a0,#5271ff);
+  color:white; border-radius:24px; padding:28px; box-shadow:0 18px 45px rgba(38,55,135,.22);
+}
+.hero h1 { margin:0 0 8px; font-size:clamp(28px,5vw,46px); }
+.hero p { margin:0; opacity:.9; line-height:1.55; }
+.toolbar {
+  display:grid; grid-template-columns:1.3fr repeat(3,auto); gap:10px;
+  margin:18px 0; align-items:center;
+}
+select, button {
+  border:1px solid var(--border); background:white; color:var(--ink);
+  border-radius:12px; padding:11px 14px; font:inherit;
+}
+button { cursor:pointer; font-weight:700; }
+button:hover { transform:translateY(-1px); }
+.primary { background:var(--accent); color:white; border-color:var(--accent); }
+.secondary { background:#eef2ff; color:var(--accent2); border-color:#cfd8ff; }
+.stats {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px;
+}
+.stat { background:rgba(255,255,255,.85); border:1px solid var(--border); border-radius:16px; padding:14px; }
+.stat b { display:block; font-size:22px; }
+.stat span { color:var(--muted); font-size:13px; }
+.card {
+  background:var(--card); border:1px solid var(--border); border-radius:22px;
+  box-shadow:0 14px 34px rgba(29,41,76,.08); overflow:hidden;
+}
+.card-top {
+  display:flex; justify-content:space-between; gap:12px; align-items:center;
+  padding:18px 22px; border-bottom:1px solid var(--border); background:#fbfcff;
+}
+.badge {
+  display:inline-flex; align-items:center; gap:6px; padding:7px 10px;
+  border-radius:999px; background:#eaf0ff; color:#2746bd; font-size:13px; font-weight:800;
+}
+.counter { color:var(--muted); font-size:14px; }
+.content { padding:24px; }
+pre {
+  margin:0; white-space:pre-wrap; word-wrap:break-word; font-family:inherit;
+  font-size:16px; line-height:1.7;
+}
+.answer {
+  margin-top:20px; padding:18px; border-radius:16px; background:#f1fbf6;
+  border:1px solid #bfe7cf; display:none;
+}
+.answer.show { display:block; }
+.answer h3 { margin:0 0 10px; color:var(--good); font-size:16px; }
+.self-check {
+  display:none; margin-top:18px; padding-top:18px; border-top:1px solid var(--border);
+}
+.self-check.show { display:block; }
+.actions {
+  display:flex; flex-wrap:wrap; gap:10px; padding:18px 22px 22px;
+}
+.notes {
+  margin-top:16px; color:var(--muted); font-size:13px; line-height:1.5;
+}
+.answer-input {
+  margin-top:18px;
+  padding:16px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:#fbfcff;
+}
+.choice-group { display:grid; gap:10px; }
+.choice-label {
+  font-size:13px;
+  font-weight:700;
+  color:var(--accent2);
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.choice-option {
+  display:flex;
+  gap:10px;
+  align-items:flex-start;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:white;
+  cursor:pointer;
+}
+.choice-option:hover { border-color:var(--accent); }
+.choice-option input { margin-top:3px; accent-color:var(--accent); }
+.choice-option span { line-height:1.5; }
+.input-label {
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  color:var(--accent2);
+  margin-bottom:8px;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+.answer-textarea {
+  width:100%; min-height:110px; resize:vertical;
+  border:1px solid var(--border); border-radius:12px; padding:12px 13px; font:inherit; color:var(--ink);
+}
+.feedback {
+  margin-top:12px;
+  padding:10px 12px;
+  border-radius:12px;
+  font-weight:700;
+  display:none;
+}
+.feedback.show { display:block; }
+.feedback.correct { background:#eaf8ef; color:var(--good); }
+.feedback.wrong { background:#fff2f2; color:#b42318; }
+.feedback.info { background:#f4f7ff; color:var(--accent2); }
+.progress {
+  height:8px; background:#e8ecf5; border-radius:999px; overflow:hidden; margin-top:16px;
+}
+.progress span { display:block; height:100%; background:linear-gradient(90deg,#3559e0,#7690ff); width:0; }
+.empty { padding:40px; text-align:center; color:var(--muted); }
+.exam-overlay {
+  position:fixed; inset:0; background:rgba(10,15,28,.74); display:grid; place-items:center; padding:20px; z-index:50;
+}
+.exam-overlay.hidden { display:none; }
+.exam-overlay-card {
+  background:white; width:min(100%,480px); border-radius:24px; padding:28px;
+  box-shadow:0 20px 60px rgba(0,0,0,.24);
+}
+.exam-overlay-card h2 { margin:0 0 10px; font-size:26px; }
+.exam-overlay-card p { margin:0 0 16px; color:var(--muted); line-height:1.6; }
+.hero-top { display:flex; justify-content:space-between; gap:16px; align-items:center; }
+.hero-timer {
+  min-width:120px; text-align:center; padding:14px 16px; border-radius:16px;
+  background:rgba(255,255,255,.16); backdrop-filter:blur(6px);
+}
+.timer-label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.15em; opacity:.85; margin-bottom:5px; }
+.hero-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+.exam-banner {
+  display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+  background:#f5f7ff; border:1px solid #dfe6ff; border-radius:18px; padding:14px 16px; margin-bottom:16px;
+}
+.exam-banner span { color:var(--muted); font-size:14px; }
+button:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+@media (max-width:720px) {
+  .toolbar { grid-template-columns:1fr 1fr; }
+  .toolbar select { grid-column:1/-1; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .hero { padding:22px; border-radius:18px; }
+  .content { padding:19px; }
+  .card-top { padding:15px 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Agile Exam Simulator</h1>
+        <p>Answer as if you are sitting for an exam. You have 45 minutes to complete the questions, and the answer key stays hidden until you submit.</p>
+      </div>
+      <div class="hero-timer">
+        <span class="timer-label">Time left</span>
+        <strong id="timerDisplay">45:00</strong>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button id="startExamBtn" class="primary">Start exam</button>
+      <button id="submitExamBtn" class="secondary">Submit exam</button>
+    </div>
+    <div class="progress"><span id="progressBar"></span></div>
+  </section>
+
+  <div id="examOverlay" class="exam-overlay">
+    <div class="exam-overlay-card">
+      <h2>Ready for the exam?</h2>
+      <p>Once you start, the timer begins and your answers are saved automatically. The correct answers are revealed only after submission.</p>
+      <button id="beginExamBtn" class="primary">Begin exam</button>
+    </div>
+  </div>
+
+  <div class="exam-banner">
+    <strong>Exam mode</strong>
+    <span>Use the timer, lock your answer, and move through the questions carefully.</span>
+  </div>
+
+  <div class="toolbar">
+    <select id="markFilter" aria-label="Filter by points">
+      <option value="all">All questions</option>
+      <option value="8">8-point questions</option>
+      <option value="6">6-point questions</option>
+      <option value="5">5-point questions</option>
+      <option value="3">3-point questions</option>
+      <option value="2">2-point questions</option>
+      <option value="1">1-point questions</option>
+      <option value="none">No points shown</option>
+    </select>
+    <button id="shuffleBtn" class="secondary">Shuffle</button>
+    <button id="resetBtn">Reset</button>
+    <button id="nextTopBtn" class="primary">Next</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="totalStat">0</b><span>Questions in this set</span></div>
+    <div class="stat"><b id="correctStat">0</b><span>Marked correct</span></div>
+    <div class="stat"><b id="wrongStat">0</b><span>Marked wrong</span></div>
+    <div class="stat"><b id="reviewStat">0</b><span>Need review</span></div>
+  </div>
+
+  <main class="card" id="questionCard">
+    <div class="card-top">
+      <span class="badge" id="markBadge">Question</span>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div class="content">
+      <pre id="questionText"></pre>
+      <div class="answer-input" id="answerInputArea"></div>
+      <div id="feedbackBox" class="feedback"></div>
+      <div class="answer" id="answerBox">
+        <h3>Original answer markings from the PDF</h3>
+        <pre id="answerText"></pre>
+      </div>
+      <div class="self-check" id="selfCheck">
+        <strong>How did you do?</strong>
+        <div class="actions" style="padding:12px 0 0">
+          <button id="correctBtn">I got it right</button>
+          <button id="reviewBtn">I need to review</button>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="prevBtn">Previous</button>
+      <button id="revealBtn" class="secondary">Reveal answer</button>
+      <button id="nextBtn" class="primary">Next question</button>
+    </div>
+  </main>
+
+  <p class="notes">For multiple-choice questions, the website hides “=” and “✓” during practice. When you reveal the answer, it shows the complete original block exactly as stored in the rearranged file.</p>
+</div>
+
+<script>
+const allQuestions = [{"mark":8,"section":"8 POINT QUESTIONS","raw":"1. What was the reason for introducing Agile Computing (max. one phrases)? [8]\nThe correct answer is: Challenges posed by novel and\nexploratory projects that involve high uncertainty,\nrapid change, and collaborative problem-solving.","practice":"1. What was the reason for introducing Agile Computing (max. one phrases)? [8]","answer":"1. What was the reason for introducing Agile Computing (max. one phrases)? [8]\nThe correct answer is: Challenges posed by novel and\nexploratory projects that involve high uncertainty,\nrapid change, and collaborative problem-solving."},{"mark":8,"section":"8 POINT QUESTIONS","raw":"4. Explain the concept of continuous improvement in Agile project management (max. one\nphrase)? [8]\n\nThe correct answer is: Integrating customer\nfeedback from each iteration into subsequent cycles to enhance the product over time.\nFocus on adapting to changing requirements and improving features based on continuous\nevaluation.","practice":"4. Explain the concept of continuous improvement in Agile project management (max. one\nphrase)? [8]","answer":"4. Explain the concept of continuous improvement in Agile project management (max. one\nphrase)? [8]\n\nThe correct answer is: Integrating customer\nfeedback from each iteration into subsequent cycles to enhance the product over time.\nFocus on adapting to changing requirements and improving features based on continuous\nevaluation."},{"mark":8,"section":"8 POINT QUESTIONS","raw":"18. Explain how an agile project plan differs from a plan used in a defined development\nmodel (max. one\nphrase!). [8]\nThe correct answer is: An agile project plan is viewed\nas a flexible guide that adapts to changing\nrequirements.","practice":"18. Explain how an agile project plan differs from a plan used in a defined development\nmodel (max. one\nphrase!). [8]","answer":"18. Explain how an agile project plan differs from a plan used in a defined development\nmodel (max. one\nphrase!). [8]\nThe correct answer is: An agile project plan is viewed\nas a flexible guide that adapts to changing\nrequirements."},{"mark":8,"section":"8 POINT QUESTIONS","raw":"2. Describe key components of an \"exception plan\" in agile risk management (max. 20\nwords). [8]\nThe correct answer is: Circumstances for the\nexception, causes of the circumstance, tolerance\nlimits, possible solutions, recommended solutions, request for stakeholder decision.","practice":"2. Describe key components of an \"exception plan\" in agile risk management (max. 20\nwords). [8]","answer":"2. Describe key components of an \"exception plan\" in agile risk management (max. 20\nwords). [8]\nThe correct answer is: Circumstances for the\nexception, causes of the circumstance, tolerance\nlimits, possible solutions, recommended solutions, request for stakeholder decision."},{"mark":8,"section":"8 POINT QUESTIONS","raw":"5.Explain the concept of “escaped defects” in quality assurance. [8]\nThe correct answer is: It refers to defects that have bypassed quality assurance processes\nand have been identified after the product is released or during subsequent iterations","practice":"5.Explain the concept of “escaped defects” in quality assurance. [8]","answer":"5.Explain the concept of “escaped defects” in quality assurance. [8]\nThe correct answer is: It refers to defects that have bypassed quality assurance processes\nand have been identified after the product is released or during subsequent iterations"},{"mark":8,"section":"8 POINT QUESTIONS","raw":"5.What does the term “project criticality” refer to? (max. one phrase!) [8]\nThe correct answer is: Project criticality refers to the severity of the impact a project’s\nfailure could have, on stakeholders such as customers","practice":"5.What does the term “project criticality” refer to? (max. one phrase!) [8]","answer":"5.What does the term “project criticality” refer to? (max. one phrase!) [8]\nThe correct answer is: Project criticality refers to the severity of the impact a project’s\nfailure could have, on stakeholders such as customers"},{"mark":8,"section":"8 POINT QUESTIONS","raw":"10.Why is continuous customer involvement crucial in agile methodologies? (max. one\nphrase!) [8]\nThe correct answer is: This ensures that requirements can evolve as work progresses and\nthat the final product meets the customer’s needs effectively","practice":"10.Why is continuous customer involvement crucial in agile methodologies? (max. one\nphrase!) [8]","answer":"10.Why is continuous customer involvement crucial in agile methodologies? (max. one\nphrase!) [8]\nThe correct answer is: This ensures that requirements can evolve as work progresses and\nthat the final product meets the customer’s needs effectively"},{"mark":6,"section":"6 POINT QUESTIONS","raw":"8. Describe the concept of incremental approach in Agile project management (max. one\nphrase). [6]\nThe correct answer is: Involves developing a product\nin increments based on feature priority, which\n allows for frequent delivery of usable components and facilitates adaptation to changing\nrequirements\nthroughout the project lifecycle.","practice":"8. Describe the concept of incremental approach in Agile project management (max. one\nphrase). [6]","answer":"8. Describe the concept of incremental approach in Agile project management (max. one\nphrase). [6]\nThe correct answer is: Involves developing a product\nin increments based on feature priority, which\n allows for frequent delivery of usable components and facilitates adaptation to changing\nrequirements\nthroughout the project lifecycle."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"13. Explain the purpose of continuous attention to technical excellence in agile development\n(max. one phrase!).[6]\nThe correct answer is: It ensures that the developed\n products meet high-quality standards, incorporate\n best practices, and remain adaptable to changing requirements.","practice":"13. Explain the purpose of continuous attention to technical excellence in agile development\n(max. one phrase!).[6]","answer":"13. Explain the purpose of continuous attention to technical excellence in agile development\n(max. one phrase!).[6]\nThe correct answer is: It ensures that the developed\n products meet high-quality standards, incorporate\n best practices, and remain adaptable to changing requirements."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"14. Describe the key differences between a waterfall model and an agile model in terms of\ntheir approach to\nsoftware development (max. one phrase!). [6]\nThe correct answer is: The waterfall model follows a\n linear, sequential approach where each phase\n (requirements, design, development, testing, deployment) is completed before moving to\nthe\n next, with little room for revisiting or adapting\nprevious phases.","practice":"14. Describe the key differences between a waterfall model and an agile model in terms of\ntheir approach to\nsoftware development (max. one phrase!). [6]","answer":"14. Describe the key differences between a waterfall model and an agile model in terms of\ntheir approach to\nsoftware development (max. one phrase!). [6]\nThe correct answer is: The waterfall model follows a\n linear, sequential approach where each phase\n (requirements, design, development, testing, deployment) is completed before moving to\nthe\n next, with little room for revisiting or adapting\nprevious phases."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"17. Describe the traditional role of a project plan (max. one phrase!) [6]\nThe correct answer is: Comprehensive document that\naids project managers in executing and overseeing\nproject phases.","practice":"17. Describe the traditional role of a project plan (max. one phrase!) [6]","answer":"17. Describe the traditional role of a project plan (max. one phrase!) [6]\nThe correct answer is: Comprehensive document that\naids project managers in executing and overseeing\nproject phases."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"21. Describe the key differences between the traditional iron triangle of constraints and the\nagile iron triangle\n(max. one phrase!). [6]\nThe correct answer is: The traditional iron triangle\n focuses on predefined scope, cost, and schedule as\n fixed constraints for project success, while the agile iron triangle emphasizes the ability to\nrespond to\n change and deliver value to the customer, with\nscope and cost as variables.","practice":"21. Describe the key differences between the traditional iron triangle of constraints and the\nagile iron triangle\n(max. one phrase!). [6]","answer":"21. Describe the key differences between the traditional iron triangle of constraints and the\nagile iron triangle\n(max. one phrase!). [6]\nThe correct answer is: The traditional iron triangle\n focuses on predefined scope, cost, and schedule as\n fixed constraints for project success, while the agile iron triangle emphasizes the ability to\nrespond to\n change and deliver value to the customer, with\nscope and cost as variables."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"3. Briefly describe the role of a product manager (or product owner) in agile projects (max.\ntwo phrases!). [6]\nThe correct answer is: The role of a product manager\n(or product owner) in agile projects is to ensure that\nthe delivered product meets customer requirements.","practice":"3. Briefly describe the role of a product manager (or product owner) in agile projects (max.\ntwo phrases!). [6]","answer":"3. Briefly describe the role of a product manager (or product owner) in agile projects (max.\ntwo phrases!). [6]\nThe correct answer is: The role of a product manager\n(or product owner) in agile projects is to ensure that\nthe delivered product meets customer requirements."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"7. Explain the role of landing zones in agile risk management.Max one phrase![6]\nLanding zones define a range of acceptable product functionality and find characteristics\nagreed upon between the team and customer during planning.","practice":"7. Explain the role of landing zones in agile risk management.Max one phrase![6]\nLanding zones define a range of acceptable product functionality and find characteristics\nagreed upon between the team and customer during planning.","answer":"7. Explain the role of landing zones in agile risk management.Max one phrase![6]\nLanding zones define a range of acceptable product functionality and find characteristics\nagreed upon between the team and customer during planning."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"8. In the adapting phase of an agile project, what are the primary responsibilities of the\nproject leader? Max one phrase! [6]\n-- Make adjustments based on feedback and team dynamics","practice":"8. In the adapting phase of an agile project, what are the primary responsibilities of the\nproject leader? Max one phrase! [6]","answer":"8. In the adapting phase of an agile project, what are the primary responsibilities of the\nproject leader? Max one phrase! [6]\n-- Make adjustments based on feedback and team dynamics"},{"mark":6,"section":"6 POINT QUESTIONS","raw":"1. Name three important principles propagated by XP. Max. ten words! [6]\n-- pair programming, sustainable pace, ongoing automated testing.","practice":"1. Name three important principles propagated by XP. Max. ten words! [6]","answer":"1. Name three important principles propagated by XP. Max. ten words! [6]\n-- pair programming, sustainable pace, ongoing automated testing."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"8. What are the specific roles defined in a Crystal Clear project team? Max. five words! [6]\n-- sponsor, senior designer,programmer.","practice":"8. What are the specific roles defined in a Crystal Clear project team? Max. five words! [6]","answer":"8. What are the specific roles defined in a Crystal Clear project team? Max. five words! [6]\n-- sponsor, senior designer,programmer."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"11. Briefly explain the principle of 'eliminate waste' in Lean development. Max. one phrase!\n[6]\n-- Removing unnecessary activities, documentation, and product features that do not add\ndirect value to the end product.","practice":"11. Briefly explain the principle of 'eliminate waste' in Lean development. Max. one phrase!\n[6]","answer":"11. Briefly explain the principle of 'eliminate waste' in Lean development. Max. one phrase!\n[6]\n-- Removing unnecessary activities, documentation, and product features that do not add\ndirect value to the end product."},{"mark":6,"section":"6 POINT QUESTIONS","raw":"12. What is meant by 'sustainable pace' in the context of XP? Max. one phrase! [6]\n-- Practice of team members working no more than 40 hours per week to ensure consistent\nand reliable delivery of software, avoiding burnout and maintaining high quality output.","practice":"12. What is meant by 'sustainable pace' in the context of XP? Max. one phrase! [6]","answer":"12. What is meant by 'sustainable pace' in the context of XP? Max. one phrase! [6]\n-- Practice of team members working no more than 40 hours per week to ensure consistent\nand reliable delivery of software, avoiding burnout and maintaining high quality output."},{"mark":5,"section":"5 POINT QUESTIONS","raw":"1. The agile project management cycle differs from the traditional project managerment\ncycle. It usually defines. five phases. Name the five phases in the correct order? Max. five\nwords! [5]\n-- Envisioning-speculation- exploring adapting closing.","practice":"1. The agile project management cycle differs from the traditional project managerment\ncycle. It usually defines. five phases. Name the five phases in the correct order? Max. five\nwords! [5]","answer":"1. The agile project management cycle differs from the traditional project managerment\ncycle. It usually defines. five phases. Name the five phases in the correct order? Max. five\nwords! [5]\n-- Envisioning-speculation- exploring adapting closing."},{"mark":3,"section":"3 POINT QUESTIONS","raw":"5. Name the three variables used to calculate speed according to the concept of team\nvelocity in agile projects\n(max. six words!). [3]\nThe correct answer is: Lead time, cycle time, response\nTime","practice":"5. Name the three variables used to calculate speed according to the concept of team\nvelocity in agile projects\n(max. six words!). [3]","answer":"5. Name the three variables used to calculate speed according to the concept of team\nvelocity in agile projects\n(max. six words!). [3]\nThe correct answer is: Lead time, cycle time, response\nTime"},{"mark":3,"section":"3 POINT QUESTIONS","raw":"9. What is the name of a meeting at the end of each sprint in which the Scrum team, along\nwith Scrum Master, Product Owner, and Developers, evaluate the results of the sprint. Max,\nthree words] [3]\n-- Sprint review meeting","practice":"9. What is the name of a meeting at the end of each sprint in which the Scrum team, along\nwith Scrum Master, Product Owner, and Developers, evaluate the results of the sprint. Max,\nthree words] [3]","answer":"9. What is the name of a meeting at the end of each sprint in which the Scrum team, along\nwith Scrum Master, Product Owner, and Developers, evaluate the results of the sprint. Max,\nthree words] [3]\n-- Sprint review meeting"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2. What are the overall goals of agility in project management? [2]\n    Adhere strictly to the initial plan\n   = Respond to change\n   = Minimize customer involvement\n    Avoid cross-functional collaboration","practice":"2. What are the overall goals of agility in project management? [2]\n    Adhere strictly to the initial plan\n   Respond to change\n   Minimize customer involvement\n    Avoid cross-functional collaboration","answer":"2. What are the overall goals of agility in project management? [2]\n    Adhere strictly to the initial plan\n   = Respond to change\n   = Minimize customer involvement\n    Avoid cross-functional collaboration"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"5. What are the benefits of Agile project management compared to traditional approaches?\n[2]\n    Increase in project scope\n    =Speed up delivery\n    =Reduce risk\n    Add more complexity","practice":"5. What are the benefits of Agile project management compared to traditional approaches?\n[2]\n    Increase in project scope\n    Speed up delivery\n    Reduce risk\n    Add more complexity","answer":"5. What are the benefits of Agile project management compared to traditional approaches?\n[2]\n    Increase in project scope\n    =Speed up delivery\n    =Reduce risk\n    Add more complexity"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"7. What are the primary values of the Agile Manifesto? [2]\n   =Individuals and interactions\n   Process and tools\n   Comprehensive documentation\n   =Responding to change","practice":"7. What are the primary values of the Agile Manifesto? [2]\n   Individuals and interactions\n   Process and tools\n   Comprehensive documentation\n   Responding to change","answer":"7. What are the primary values of the Agile Manifesto? [2]\n   =Individuals and interactions\n   Process and tools\n   Comprehensive documentation\n   =Responding to change"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"9. According to agile principles, what is the primary measure of progress in software\ndevelopment? [2]\n   =Completion of project phases\n   Customer satisfaction surveys\n   =Delivery of fully functional software\n   Number of meetings held","practice":"9. According to agile principles, what is the primary measure of progress in software\ndevelopment? [2]\n   Completion of project phases\n   Customer satisfaction surveys\n   Delivery of fully functional software\n   Number of meetings held","answer":"9. According to agile principles, what is the primary measure of progress in software\ndevelopment? [2]\n   =Completion of project phases\n   Customer satisfaction surveys\n   =Delivery of fully functional software\n   Number of meetings held"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"11. What are key aspects of face-to-face communication in agile development? [2]\n   It is always conducted in a formal meeting setting\n   = It is essential for effective information sharing among team members\n   It is the primary communication method regardless of circumstances\n   = It is used alongside other communication media when necessary","practice":"11. What are key aspects of face-to-face communication in agile development? [2]\n   It is always conducted in a formal meeting setting\n   It is essential for effective information sharing among team members\n   It is the primary communication method regardless of circumstances\n   It is used alongside other communication media when necessary","answer":"11. What are key aspects of face-to-face communication in agile development? [2]\n   It is always conducted in a formal meeting setting\n   = It is essential for effective information sharing among team members\n   It is the primary communication method regardless of circumstances\n   = It is used alongside other communication media when necessary"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"20. According to the agile iron triangle, what is the main goal of project success? [2]\n    =Adapting to fixed plans\n    Meeting predefined scope and cost\n    =Delivering value to the customer\n    Following a strict schedule","practice":"20. According to the agile iron triangle, what is the main goal of project success? [2]\n    Adapting to fixed plans\n    Meeting predefined scope and cost\n    Delivering value to the customer\n    Following a strict schedule","answer":"20. According to the agile iron triangle, what is the main goal of project success? [2]\n    =Adapting to fixed plans\n    Meeting predefined scope and cost\n    =Delivering value to the customer\n    Following a strict schedule"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2. What responsibilities does a Scrum Master typically have in agile projects? [2]\n   Delegating tasks to team members\n   =Tracking and monitoring project progress\n   =Managing cross-team coordination\n   Coaching teams to achieve their goals","practice":"2. What responsibilities does a Scrum Master typically have in agile projects? [2]\n   Delegating tasks to team members\n   Tracking and monitoring project progress\n   Managing cross-team coordination\n   Coaching teams to achieve their goals","answer":"2. What responsibilities does a Scrum Master typically have in agile projects? [2]\n   Delegating tasks to team members\n   =Tracking and monitoring project progress\n   =Managing cross-team coordination\n   Coaching teams to achieve their goals"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"4. What is a key characteristic of T-shaped competence in agile teams? [2]\n   Narrow focus on a specific field\n   Lack of breadth of knowledge\n   =Ability to collaborate with specialists from other areas\n   =Depth of knowledge only in one area","practice":"4. What is a key characteristic of T-shaped competence in agile teams? [2]\n   Narrow focus on a specific field\n   Lack of breadth of knowledge\n   Ability to collaborate with specialists from other areas\n   Depth of knowledge only in one area","answer":"4. What is a key characteristic of T-shaped competence in agile teams? [2]\n   Narrow focus on a specific field\n   Lack of breadth of knowledge\n   =Ability to collaborate with specialists from other areas\n   =Depth of knowledge only in one area"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"1. How does risk response planning differ in agile projects compared to traditional projects?\n[2]\n    Conducted by project managers only\n    Happens at the beginning of each project phase\n   = Involves the entire team and occurs more frequently\n    =Happens less often than in traditional projects","practice":"1. How does risk response planning differ in agile projects compared to traditional projects?\n[2]\n    Conducted by project managers only\n    Happens at the beginning of each project phase\n   Involves the entire team and occurs more frequently\n    Happens less often than in traditional projects","answer":"1. How does risk response planning differ in agile projects compared to traditional projects?\n[2]\n    Conducted by project managers only\n    Happens at the beginning of each project phase\n   = Involves the entire team and occurs more frequently\n    =Happens less often than in traditional projects"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"1.Who is responsible for verifying and continually improving product quality in an agile\nproject? [2]\n\n=Developers\n\nQuality assurance staff only\n\n=All project team members\n\nProject managers","practice":"1.Who is responsible for verifying and continually improving product quality in an agile\nproject? [2]\n\nDevelopers\n\nQuality assurance staff only\n\nAll project team members\n\nProject managers","answer":"1.Who is responsible for verifying and continually improving product quality in an agile\nproject? [2]\n\n=Developers\n\nQuality assurance staff only\n\n=All project team members\n\nProject managers"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2.What is the purpose of quality control in agile development? [2]\n\nPreventing defects\n\n=Identifying and resolving defects\n\nExecuting acceptance tests\n\n=Writing and executing unit tests","practice":"2.What is the purpose of quality control in agile development? [2]\n\nPreventing defects\n\nIdentifying and resolving defects\n\nExecuting acceptance tests\n\nWriting and executing unit tests","answer":"2.What is the purpose of quality control in agile development? [2]\n\nPreventing defects\n\n=Identifying and resolving defects\n\nExecuting acceptance tests\n\n=Writing and executing unit tests"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"3.Besides product quality, what are the other main areas where quality is important in agile\nprojects? [2]\n\nBudget management\n\n=Communications\n\nHuman resources\n\n=Conduct and compliance","practice":"3.Besides product quality, what are the other main areas where quality is important in agile\nprojects? [2]\n\nBudget management\n\nCommunications\n\nHuman resources\n\nConduct and compliance","answer":"3.Besides product quality, what are the other main areas where quality is important in agile\nprojects? [2]\n\nBudget management\n\n=Communications\n\nHuman resources\n\n=Conduct and compliance"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"4.What is technical debt in the context of agile projects? [2]\n\nFinancial debt incurred by the project team\n=Consequences of taking technical shortcuts during development\n\nInterest paid on project delays\n\n=Quality defects identified during testing","practice":"4.What is technical debt in the context of agile projects? [2]\n\nFinancial debt incurred by the project team\nConsequences of taking technical shortcuts during development\n\nInterest paid on project delays\n\nQuality defects identified during testing","answer":"4.What is technical debt in the context of agile projects? [2]\n\nFinancial debt incurred by the project team\n=Consequences of taking technical shortcuts during development\n\nInterest paid on project delays\n\n=Quality defects identified during testing"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"1.Why are fixed-price contracts generally not considered suitable for agile projects? [2]\n\nThey allow for flexibility in scope\n\nThey align well with changing requirements\n\n=They place risk on the project team\n\n=They do not sufficiently address customer requirements","practice":"1.Why are fixed-price contracts generally not considered suitable for agile projects? [2]\n\nThey allow for flexibility in scope\n\nThey align well with changing requirements\n\nThey place risk on the project team\n\nThey do not sufficiently address customer requirements","answer":"1.Why are fixed-price contracts generally not considered suitable for agile projects? [2]\n\nThey allow for flexibility in scope\n\nThey align well with changing requirements\n\n=They place risk on the project team\n\n=They do not sufficiently address customer requirements"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2.Which type of contract operates on a pay-as-you-use basis in agile projects? [2]\n\nFixed-price contract\n\n=Cost-reimbursable contract\n\nService contract\n\n=Time-and-materials contracts","practice":"2.Which type of contract operates on a pay-as-you-use basis in agile projects? [2]\n\nFixed-price contract\n\nCost-reimbursable contract\n\nService contract\n\nTime-and-materials contracts","answer":"2.Which type of contract operates on a pay-as-you-use basis in agile projects? [2]\n\nFixed-price contract\n\n=Cost-reimbursable contract\n\nService contract\n\n=Time-and-materials contracts"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"Which myths about agile project management are commonly misconceived? [2]\n\n=Agile project management can’t work with other plan-driven or process models.\n\nAgile project management requires no documentation.\n\n=Agile project management is specific to software development.\n\nAgile projects don’t require planning.","practice":"Which myths about agile project management are commonly misconceived? [2]\n\nAgile project management can’t work with other plan-driven or process models.\n\nAgile project management requires no documentation.\n\nAgile project management is specific to software development.\n\nAgile projects don’t require planning.","answer":"Which myths about agile project management are commonly misconceived? [2]\n\n=Agile project management can’t work with other plan-driven or process models.\n\nAgile project management requires no documentation.\n\n=Agile project management is specific to software development.\n\nAgile projects don’t require planning."},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2.What misconceptions exist about documentation in agile project management? [2]\n\nAgile projects require comprehensive documentation.\n=Agile teams don’t create any documentation.\n\nAgile projects involve excessive planning documents.\n\n=Agile projects require detailed work breakdown structures","practice":"2.What misconceptions exist about documentation in agile project management? [2]\n\nAgile projects require comprehensive documentation.\nAgile teams don’t create any documentation.\n\nAgile projects involve excessive planning documents.\n\nAgile projects require detailed work breakdown structures","answer":"2.What misconceptions exist about documentation in agile project management? [2]\n\nAgile projects require comprehensive documentation.\n=Agile teams don’t create any documentation.\n\nAgile projects involve excessive planning documents.\n\n=Agile projects require detailed work breakdown structures"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"3.How should organizations approach transitioning from traditional to agile project\nmanagement? [2]\n\nAbandon all traditional practices immediately.\n\n=Combine agile and traditional principles gradually.\n\nStick exclusively to agile practices.\n\n=Implement agile practices without any planning","practice":"3.How should organizations approach transitioning from traditional to agile project\nmanagement? [2]\n\nAbandon all traditional practices immediately.\n\nCombine agile and traditional principles gradually.\n\nStick exclusively to agile practices.\n\nImplement agile practices without any planning","answer":"3.How should organizations approach transitioning from traditional to agile project\nmanagement? [2]\n\nAbandon all traditional practices immediately.\n\n=Combine agile and traditional principles gradually.\n\nStick exclusively to agile practices.\n\n=Implement agile practices without any planning"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"8.What characteristics make a project best suited for an agile methodology? [2]\n\n\nLow level of internal uncertainty\n\n=Lack of a well-defined scope\n\n=Requires ongoing customer feedback\n\nDoes not require frequent reviews and adjustments","practice":"8.What characteristics make a project best suited for an agile methodology? [2]\n\n\nLow level of internal uncertainty\n\nLack of a well-defined scope\n\nRequires ongoing customer feedback\n\nDoes not require frequent reviews and adjustments","answer":"8.What characteristics make a project best suited for an agile methodology? [2]\n\n\nLow level of internal uncertainty\n\n=Lack of a well-defined scope\n\n=Requires ongoing customer feedback\n\nDoes not require frequent reviews and adjustments"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"9.What are some potential impacts of using an agile methodology on a project? [2]\n\n\nWeakly defined development cycles\n\n=Improved quality and efficiency\n\nAvoidance of unnecessary communication\n\n=Better customer satisfaction","practice":"9.What are some potential impacts of using an agile methodology on a project? [2]\n\n\nWeakly defined development cycles\n\nImproved quality and efficiency\n\nAvoidance of unnecessary communication\n\nBetter customer satisfaction","answer":"9.What are some potential impacts of using an agile methodology on a project? [2]\n\n\nWeakly defined development cycles\n\n=Improved quality and efficiency\n\nAvoidance of unnecessary communication\n\n=Better customer satisfaction"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"11.When is an agile approach especially suitable for a project? [2]\n\nWhen a project has a well-defined scope\n\n=When a project involves a high level of internal uncertainty\n\n=When a project benefits from customer feedback\n\nWhen a project has a rigid and fixed timeline","practice":"11.When is an agile approach especially suitable for a project? [2]\n\nWhen a project has a well-defined scope\n\nWhen a project involves a high level of internal uncertainty\n\nWhen a project benefits from customer feedback\n\nWhen a project has a rigid and fixed timeline","answer":"11.When is an agile approach especially suitable for a project? [2]\n\nWhen a project has a well-defined scope\n\n=When a project involves a high level of internal uncertainty\n\n=When a project benefits from customer feedback\n\nWhen a project has a rigid and fixed timeline"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"1. Who in the Scrum team is responsible to provide a clear vision for the product to be\ndeveloped? Max. two words! [2]\n-- Product owner","practice":"1. Who in the Scrum team is responsible to provide a clear vision for the product to be\ndeveloped? Max. two words! [2]","answer":"1. Who in the Scrum team is responsible to provide a clear vision for the product to be\ndeveloped? Max. two words! [2]\n-- Product owner"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"3. What do you expect from a Scrum master? [2]\n    1. She/he ensures that new product features are explained to the customer clearly and\n       in a catchy manner\n    2. She/he explains to customers the needs and constraints of the project team.\n   3. She/he is responsible for tracking and monitoring project progress. ✓\n   4. She/he helps team members achieve project goals and ensures that a project is\n       moving in the right direction. ✓","practice":"3. What do you expect from a Scrum master? [2]\n    1. She/he ensures that new product features are explained to the customer clearly and\n       in a catchy manner\n    2. She/he explains to customers the needs and constraints of the project team.\n   3. She/he is responsible for tracking and monitoring project progress.\n   4. She/he helps team members achieve project goals and ensures that a project is\n       moving in the right direction.","answer":"3. What do you expect from a Scrum master? [2]\n    1. She/he ensures that new product features are explained to the customer clearly and\n       in a catchy manner\n    2. She/he explains to customers the needs and constraints of the project team.\n   3. She/he is responsible for tracking and monitoring project progress. ✓\n   4. She/he helps team members achieve project goals and ensures that a project is\n       moving in the right direction. ✓"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"5. How is a meeting called in Scrum that takes place in large projects with multiple teams, to\ncoordinate the work of the teams? Max, three words? [2]\n-- Scrum of scrums","practice":"5. How is a meeting called in Scrum that takes place in large projects with multiple teams, to\ncoordinate the work of the teams? Max, three words? [2]","answer":"5. How is a meeting called in Scrum that takes place in large projects with multiple teams, to\ncoordinate the work of the teams? Max, three words? [2]\n-- Scrum of scrums"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"7. In a Scrum team, Mike is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements. What kind of roles/responsibilities has Mike in the\nScrum team? [2]\n     1. He is the product owner. ✓\n     2. He is responsible for tracking and monitoring project progress.\n   3. He is the main author of user stories. ✓\n   4. He organizes the burn-down charts.","practice":"7. In a Scrum team, Mike is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements. What kind of roles/responsibilities has Mike in the\nScrum team? [2]\n     1. He is the product owner.\n     2. He is responsible for tracking and monitoring project progress.\n   3. He is the main author of user stories.\n   4. He organizes the burn-down charts.","answer":"7. In a Scrum team, Mike is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements. What kind of roles/responsibilities has Mike in the\nScrum team? [2]\n     1. He is the product owner. ✓\n     2. He is responsible for tracking and monitoring project progress.\n   3. He is the main author of user stories. ✓\n   4. He organizes the burn-down charts."},{"mark":2,"section":"2 POINT QUESTIONS","raw":"10. Who in the Scrum team measures how well a project performs in terms of return on\ninvestment, or ROI? Max. two words! [2]\n-- Product owner","practice":"10. Who in the Scrum team measures how well a project performs in terms of return on\ninvestment, or ROI? Max. two words! [2]","answer":"10. Who in the Scrum team measures how well a project performs in terms of return on\ninvestment, or ROI? Max. two words! [2]\n-- Product owner"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"11. What is the name of the role the Scrum master adopts in order to facilitate\ncollaboration, support everyone's best thinking and work, encourage the team's\nparticipation, understanding, and shared responsibility, and to change or remove\norganizational impediments? Max. two words! [2]\n-- Servant leader","practice":"11. What is the name of the role the Scrum master adopts in order to facilitate\ncollaboration, support everyone's best thinking and work, encourage the team's\nparticipation, understanding, and shared responsibility, and to change or remove\norganizational impediments? Max. two words! [2]","answer":"11. What is the name of the role the Scrum master adopts in order to facilitate\ncollaboration, support everyone's best thinking and work, encourage the team's\nparticipation, understanding, and shared responsibility, and to change or remove\norganizational impediments? Max. two words! [2]\n-- Servant leader"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"12. Which are charcteristics of the optimal Scrum team? [2]\n    1. Self-reliant\n    2. Cross-competent\n   3. Self-organizing ✓\n   4. Cross-functional ✓","practice":"12. Which are charcteristics of the optimal Scrum team? [2]\n    1. Self-reliant\n    2. Cross-competent\n   3. Self-organizing\n   4. Cross-functional","answer":"12. Which are charcteristics of the optimal Scrum team? [2]\n    1. Self-reliant\n    2. Cross-competent\n   3. Self-organizing ✓\n   4. Cross-functional ✓"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"13. After each sprint review meeting, the Scrum Master conducts a meeting with the\ndevelopment team to discuss how the sprint went and now it could have been improved.\nHow is this meeting called? Max. two words! [2]\n-- Sprint retrospective","practice":"13. After each sprint review meeting, the Scrum Master conducts a meeting with the\ndevelopment team to discuss how the sprint went and now it could have been improved.\nHow is this meeting called? Max. two words! [2]","answer":"13. After each sprint review meeting, the Scrum Master conducts a meeting with the\ndevelopment team to discuss how the sprint went and now it could have been improved.\nHow is this meeting called? Max. two words! [2]\n-- Sprint retrospective"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"14. To track its progress, a Scrum team uses which instruments? [2]\n    1. Story points burndowns\n   2. Burnup charts ✓\n   3. Progressive charts\n   4. Burndown charts ✓","practice":"14. To track its progress, a Scrum team uses which instruments? [2]\n    1. Story points burndowns\n   2. Burnup charts\n   3. Progressive charts\n   4. Burndown charts","answer":"14. To track its progress, a Scrum team uses which instruments? [2]\n    1. Story points burndowns\n   2. Burnup charts ✓\n   3. Progressive charts\n   4. Burndown charts ✓"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2. Identify the differences between the agile adapting and traditional Controlling phases. [2]\n   1. Adapting involves reassessing project deliverables whereas Controlling involves\n      working according to a pre-defined project plan.✓\n   2. Adapting begins when the product meets all customer specifications whereas\n      Controlling involves planning every phase of a project\n   3. Adapting involves coordinating project work whereas Controlling involves\n      reassessing deliverables ✓\n   4. Adapting begins when project objectives are determined whereas Controlling begins\n      when a detailed project plan is created","practice":"2. Identify the differences between the agile adapting and traditional Controlling phases. [2]\n   1. Adapting involves reassessing project deliverables whereas Controlling involves\n      working according to a pre-defined project plan.\n   2. Adapting begins when the product meets all customer specifications whereas\n      Controlling involves planning every phase of a project\n   3. Adapting involves coordinating project work whereas Controlling involves\n      reassessing deliverables\n   4. Adapting begins when project objectives are determined whereas Controlling begins\n      when a detailed project plan is created","answer":"2. Identify the differences between the agile adapting and traditional Controlling phases. [2]\n   1. Adapting involves reassessing project deliverables whereas Controlling involves\n      working according to a pre-defined project plan.✓\n   2. Adapting begins when the product meets all customer specifications whereas\n      Controlling involves planning every phase of a project\n   3. Adapting involves coordinating project work whereas Controlling involves\n      reassessing deliverables ✓\n   4. Adapting begins when project objectives are determined whereas Controlling begins\n      when a detailed project plan is created"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"4. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins after several iterations with deliverables handed to the customer ✓\n   3. It focuses primarily on handing over final deliverables to the project sponsor ✓\n   4. It is not typically included in agile project methodologies","practice":"4. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins after several iterations with deliverables handed to the customer\n   3. It focuses primarily on handing over final deliverables to the project sponsor\n   4. It is not typically included in agile project methodologies","answer":"4. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins after several iterations with deliverables handed to the customer ✓\n   3. It focuses primarily on handing over final deliverables to the project sponsor ✓\n   4. It is not typically included in agile project methodologies"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"5. What are some key differences between agile and traditional project management phases\nas described in the text? [2]\n    1. Agile projects emphasize ongoing customer involvement and iterative review ✓\n   2. Traditional projects often have a fixed, detailed project scope from the start ✓\n   3. Agile teams are self-organizing and require extensive customer involvement\n   4. Traditional projects focus more on executing according to a predefined plan","practice":"5. What are some key differences between agile and traditional project management phases\nas described in the text? [2]\n    1. Agile projects emphasize ongoing customer involvement and iterative review\n   2. Traditional projects often have a fixed, detailed project scope from the start\n   3. Agile teams are self-organizing and require extensive customer involvement\n   4. Traditional projects focus more on executing according to a predefined plan","answer":"5. What are some key differences between agile and traditional project management phases\nas described in the text? [2]\n    1. Agile projects emphasize ongoing customer involvement and iterative review ✓\n   2. Traditional projects often have a fixed, detailed project scope from the start ✓\n   3. Agile teams are self-organizing and require extensive customer involvement\n   4. Traditional projects focus more on executing according to a predefined plan"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"6. Which phase of an agile project involves designing, building, and testing features in\nincrements useful to the customer? Max. one word! [2]\n-- Exploring","practice":"6. Which phase of an agile project involves designing, building, and testing features in\nincrements useful to the customer? Max. one word! [2]","answer":"6. Which phase of an agile project involves designing, building, and testing features in\nincrements useful to the customer? Max. one word! [2]\n-- Exploring"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"2. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? Max, two words! [2]\n-- XP/extreme programming.","practice":"2. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? Max, two words! [2]","answer":"2. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? Max, two words! [2]\n-- XP/extreme programming."},{"mark":2,"section":"2 POINT QUESTIONS","raw":"3. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins several iterations with deliverables handed to the customer ✓\n   3. It focuses primarily on handing over final deliverables to the project sponsor ✓\n   4. It is not typically included in agile project methodologies","practice":"3. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins several iterations with deliverables handed to the customer\n   3. It focuses primarily on handing over final deliverables to the project sponsor\n   4. It is not typically included in agile project methodologies","answer":"3. How does the closing phase in agile projects differ from traditional project management?\n[2]\n    1. It involves completing all project work and recording lessons learned\n   2. It only begins several iterations with deliverables handed to the customer ✓\n   3. It focuses primarily on handing over final deliverables to the project sponsor ✓\n   4. It is not typically included in agile project methodologies"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"4. How is a project in the Crystal methodology called that includes up to around six\nmembers and these members are all expected to be co-located? Max. two words! [2]\n-- Crystal clear","practice":"4. How is a project in the Crystal methodology called that includes up to around six\nmembers and these members are all expected to be co-located? Max. two words! [2]","answer":"4. How is a project in the Crystal methodology called that includes up to around six\nmembers and these members are all expected to be co-located? Max. two words! [2]\n-- Crystal clear"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"3. In Agile project management, what is measured as progress? [1]\n    Completion of phases (design, coding, testing)\n    =Readiness of a feature for review and deployment by customers\n    Meeting milestones on schedule","practice":"3. In Agile project management, what is measured as progress? [1]\n    Completion of phases (design, coding, testing)\n    Readiness of a feature for review and deployment by customers\n    Meeting milestones on schedule","answer":"3. In Agile project management, what is measured as progress? [1]\n    Completion of phases (design, coding, testing)\n    =Readiness of a feature for review and deployment by customers\n    Meeting milestones on schedule"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"6. How does Agile project management handle change management? [1]\n   Through Integrated Change Control\n   Through separate change request processes\n   = By integrating change into short cycles","practice":"6. How does Agile project management handle change management? [1]\n   Through Integrated Change Control\n   Through separate change request processes\n   By integrating change into short cycles","answer":"6. How does Agile project management handle change management? [1]\n   Through Integrated Change Control\n   Through separate change request processes\n   = By integrating change into short cycles"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"10. What is a core principle of agile development regarding team motivation? [1]\n   Delegating all decisions from the project leader\n   Micromanaging each team member's work\n   = Encouraging team members to make decisions their own","practice":"10. What is a core principle of agile development regarding team motivation? [1]\n   Delegating all decisions from the project leader\n   Micromanaging each team member's work\n   Encouraging team members to make decisions their own","answer":"10. What is a core principle of agile development regarding team motivation? [1]\n   Delegating all decisions from the project leader\n   Micromanaging each team member's work\n   = Encouraging team members to make decisions their own"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"12. What does sustaining a constant pace of development in agile encourage? [1]\n   Irregular working hours\n   Working overtime to meet deadlines\n   =Consistent and sustainable work hours","practice":"12. What does sustaining a constant pace of development in agile encourage? [1]\n   Irregular working hours\n   Working overtime to meet deadlines\n   Consistent and sustainable work hours","answer":"12. What does sustaining a constant pace of development in agile encourage? [1]\n   Irregular working hours\n   Working overtime to meet deadlines\n   =Consistent and sustainable work hours"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"15. What is a key limitation of the waterfall model regarding customer feedback? [1]\n  Feedback is obtained early in the process\n  Feedback is provided during development\n  =Feedback is obtained only after testing","practice":"15. What is a key limitation of the waterfall model regarding customer feedback? [1]\n  Feedback is obtained early in the process\n  Feedback is provided during development\n  Feedback is obtained only after testing","answer":"15. What is a key limitation of the waterfall model regarding customer feedback? [1]\n  Feedback is obtained early in the process\n  Feedback is provided during development\n  =Feedback is obtained only after testing"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"16. How does an incremental model differ from a traditional waterfall model? [1]\n  It completes all development phases in a linear sequence\n  =It prioritizes features into must-have, should-have, and nice-to-have categories\n  It releases working software only after all phases are completed","practice":"16. How does an incremental model differ from a traditional waterfall model? [1]\n  It completes all development phases in a linear sequence\n  It prioritizes features into must-have, should-have, and nice-to-have categories\n  It releases working software only after all phases are completed","answer":"16. How does an incremental model differ from a traditional waterfall model? [1]\n  It completes all development phases in a linear sequence\n  =It prioritizes features into must-have, should-have, and nice-to-have categories\n  It releases working software only after all phases are completed"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"19. What does the agile iron triangle prioritize as the main fixed constraint for project\nsuccess? [1]\n    Scope\n    Cost\n    =Schedule","practice":"19. What does the agile iron triangle prioritize as the main fixed constraint for project\nsuccess? [1]\n    Scope\n    Cost\n    Schedule","answer":"19. What does the agile iron triangle prioritize as the main fixed constraint for project\nsuccess? [1]\n    Scope\n    Cost\n    =Schedule"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"1. Who assumes much of the responsibility of a traditional project manager in agile\nprojects? [1]\n   Business analyst\n   Scrum master\n   =Project leader","practice":"1. Who assumes much of the responsibility of a traditional project manager in agile\nprojects? [1]\n   Business analyst\n   Scrum master\n   Project leader","answer":"1. Who assumes much of the responsibility of a traditional project manager in agile\nprojects? [1]\n   Business analyst\n   Scrum master\n   =Project leader"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"3. How is Risk analysis typically performed in agile projects?[1]\nQuantittative risk analysis\n=Quanlitative risk analysis\nBoth quantitative and qualitative risk analysis","practice":"3. How is Risk analysis typically performed in agile projects?[1]\nQuantittative risk analysis\nQuanlitative risk analysis\nBoth quantitative and qualitative risk analysis","answer":"3. How is Risk analysis typically performed in agile projects?[1]\nQuantittative risk analysis\n=Quanlitative risk analysis\nBoth quantitative and qualitative risk analysis"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"8. How is a short sprint called, that usually is of fixed length and in which a team examines a\nsolution aspect or makes a prototype to demonstrate the feasibility of this\nsolution?Max.One word![1]\n-- Spike","practice":"8. How is a short sprint called, that usually is of fixed length and in which a team examines a\nsolution aspect or makes a prototype to demonstrate the feasibility of this\nsolution?Max.One word![1]","answer":"8. How is a short sprint called, that usually is of fixed length and in which a team examines a\nsolution aspect or makes a prototype to demonstrate the feasibility of this\nsolution?Max.One word![1]\n-- Spike"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"6.What type of organizational structure is most conducive to implementing an agile\nmethodology? [1]\n=Cooperative\nHybrid of hierarchical and Cooperative\nProject based","practice":"6.What type of organizational structure is most conducive to implementing an agile\nmethodology? [1]\nCooperative\nHybrid of hierarchical and Cooperative\nProject based","answer":"6.What type of organizational structure is most conducive to implementing an agile\nmethodology? [1]\n=Cooperative\nHybrid of hierarchical and Cooperative\nProject based"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"7.What does the term “project criticality” refer to? [1]\n\nThe size and complexity of a project\n\n=The severity of impact a project’s failure could have\n\nThe level of stakeholder involvement in a stake","practice":"7.What does the term “project criticality” refer to? [1]\n\nThe size and complexity of a project\n\nThe severity of impact a project’s failure could have\n\nThe level of stakeholder involvement in a stake","answer":"7.What does the term “project criticality” refer to? [1]\n\nThe size and complexity of a project\n\n=The severity of impact a project’s failure could have\n\nThe level of stakeholder involvement in a stake"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"2. Who in the Scrum team is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements? This role is often assumed by a local customer or a\ncustomer representative? [1]\n    1. Lead programmer\n    2. Project Manager\n   3. Product Owner ✓","practice":"2. Who in the Scrum team is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements? This role is often assumed by a local customer or a\ncustomer representative? [1]\n    1. Lead programmer\n    2. Project Manager\n   3. Product Owner","answer":"2. Who in the Scrum team is responsible for ensuring that the product delivered as part of a\nproject meets customer requirements? This role is often assumed by a local customer or a\ncustomer representative? [1]\n    1. Lead programmer\n    2. Project Manager\n   3. Product Owner ✓"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"4. How is the meeting called in which team members discuss what was done during the\nprevious 24 hours, what will happen during the next 24 hours, and any obstacles that have\narisen? [1]\n    1. Sprint standup\n    2. Daily standby meeting\n   3. Daily Scrum ✓","practice":"4. How is the meeting called in which team members discuss what was done during the\nprevious 24 hours, what will happen during the next 24 hours, and any obstacles that have\narisen? [1]\n    1. Sprint standup\n    2. Daily standby meeting\n   3. Daily Scrum","answer":"4. How is the meeting called in which team members discuss what was done during the\nprevious 24 hours, what will happen during the next 24 hours, and any obstacles that have\narisen? [1]\n    1. Sprint standup\n    2. Daily standby meeting\n   3. Daily Scrum ✓"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"6. What does the term \"project criticality\" refer to? [1]\n    1. The size and complexity of a project\n   2. The severity of impact a project's failure could have ✓\n   3. The level of stakeholder involvement in a project","practice":"6. What does the term \"project criticality\" refer to? [1]\n    1. The size and complexity of a project\n   2. The severity of impact a project's failure could have\n   3. The level of stakeholder involvement in a project","answer":"6. What does the term \"project criticality\" refer to? [1]\n    1. The size and complexity of a project\n   2. The severity of impact a project's failure could have ✓\n   3. The level of stakeholder involvement in a project"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"8. In Scrum teams, there is usually one person that helps team members achieve project\ngoals and ensures that a project is moving in the right direction. Which role has this person\nusually in Scrum teams? [1]\n   1. Scrum master ✓\n   2. Project Leader\n   3. Project Manager","practice":"8. In Scrum teams, there is usually one person that helps team members achieve project\ngoals and ensures that a project is moving in the right direction. Which role has this person\nusually in Scrum teams? [1]\n   1. Scrum master\n   2. Project Leader\n   3. Project Manager","answer":"8. In Scrum teams, there is usually one person that helps team members achieve project\ngoals and ensures that a project is moving in the right direction. Which role has this person\nusually in Scrum teams? [1]\n   1. Scrum master ✓\n   2. Project Leader\n   3. Project Manager"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"15. As well as charts, you can use various metrics to track and report on the progress of a\nScrum project, Which of the following is a valid matric used in Scrum? [1]\n    1. Olines of code\n   2. standards violation ✓\n   3. scrum points","practice":"15. As well as charts, you can use various metrics to track and report on the progress of a\nScrum project, Which of the following is a valid matric used in Scrum? [1]\n    1. Olines of code\n   2. standards violation\n   3. scrum points","answer":"15. As well as charts, you can use various metrics to track and report on the progress of a\nScrum project, Which of the following is a valid matric used in Scrum? [1]\n    1. Olines of code\n   2. standards violation ✓\n   3. scrum points"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"3. What is the primary focus during the envisioning phase of an agile project? [1]\n    1. Creating a detailed project plan\n   2. Determining and refining the project's vision and scope ✓\n   3. Managing team interactions with stakeholders","practice":"3. What is the primary focus during the envisioning phase of an agile project? [1]\n    1. Creating a detailed project plan\n   2. Determining and refining the project's vision and scope\n   3. Managing team interactions with stakeholders","answer":"3. What is the primary focus during the envisioning phase of an agile project? [1]\n    1. Creating a detailed project plan\n   2. Determining and refining the project's vision and scope ✓\n   3. Managing team interactions with stakeholders"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"7. What activities are typically conducted during the speculating phase in agile projects? [1]\n    1. Building and testing features\n   2. Developing rough project and release plans ✓\n   3. Adapting product features based on feedback","practice":"7. What activities are typically conducted during the speculating phase in agile projects? [1]\n    1. Building and testing features\n   2. Developing rough project and release plans\n   3. Adapting product features based on feedback","answer":"7. What activities are typically conducted during the speculating phase in agile projects? [1]\n    1. Building and testing features\n   2. Developing rough project and release plans ✓\n   3. Adapting product features based on feedback"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"5. Which stage is part of the Dynamic Systems Development Method (DSDM) project life\ncycle? [1]\n    1. Initial Planning\n   2. Business Study ✓\n   3. Post-Implementation Review","practice":"5. Which stage is part of the Dynamic Systems Development Method (DSDM) project life\ncycle? [1]\n    1. Initial Planning\n   2. Business Study\n   3. Post-Implementation Review","answer":"5. Which stage is part of the Dynamic Systems Development Method (DSDM) project life\ncycle? [1]\n    1. Initial Planning\n   2. Business Study ✓\n   3. Post-Implementation Review"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"6. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? [1]\n    1. Scrum\n   2. XP ✓\n   3. FDD","practice":"6. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? [1]\n    1. Scrum\n   2. XP\n   3. FDD","answer":"6. Which methodology encourages no more than 40 hours of work per week to maintain a\nsustainable work pace? [1]\n    1. Scrum\n   2. XP ✓\n   3. FDD"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"7. How is the phase in ASD called that includes feedback from end users who've tried using\nthe developed software? Max. one word! [1]\n-- Learn","practice":"7. How is the phase in ASD called that includes feedback from end users who've tried using\nthe developed software? Max. one word! [1]","answer":"7. How is the phase in ASD called that includes feedback from end users who've tried using\nthe developed software? Max. one word! [1]\n-- Learn"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"9. What is a core principle of Lean software development? [1]\n     1. Encouraging long development cycles\n     2. Emphasizing unnecessary documentation\n   3. Focusing on system integrity ✓","practice":"9. What is a core principle of Lean software development? [1]\n     1. Encouraging long development cycles\n     2. Emphasizing unnecessary documentation\n   3. Focusing on system integrity","answer":"9. What is a core principle of Lean software development? [1]\n     1. Encouraging long development cycles\n     2. Emphasizing unnecessary documentation\n   3. Focusing on system integrity ✓"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"10. According to Lean development, how does the principle of 'deliver software quickly'\ntranslate into practice? [11\n    1. Anticipating future customer needs\n    2. Identifying and maintaining bottlenecks in the process\n   3. Planning smaller releases of software after shorter periods. ✓","practice":"10. According to Lean development, how does the principle of 'deliver software quickly'\ntranslate into practice? [11\n    1. Anticipating future customer needs\n    2. Identifying and maintaining bottlenecks in the process\n   3. Planning smaller releases of software after shorter periods.","answer":"10. According to Lean development, how does the principle of 'deliver software quickly'\ntranslate into practice? [11\n    1. Anticipating future customer needs\n    2. Identifying and maintaining bottlenecks in the process\n   3. Planning smaller releases of software after shorter periods. ✓"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"13. What is a distinguishing feature of Feature-driven development (FDD)? [1]\n    1. It is unstructured but highly adaptive.\n    2. It emphasizes a business perspective more than a technical one.\n   3. It provides a prescriptive model that is managed at the level of individual features. ✓","practice":"13. What is a distinguishing feature of Feature-driven development (FDD)? [1]\n    1. It is unstructured but highly adaptive.\n    2. It emphasizes a business perspective more than a technical one.\n   3. It provides a prescriptive model that is managed at the level of individual features.","answer":"13. What is a distinguishing feature of Feature-driven development (FDD)? [1]\n    1. It is unstructured but highly adaptive.\n    2. It emphasizes a business perspective more than a technical one.\n   3. It provides a prescriptive model that is managed at the level of individual features. ✓"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"14. During which phase of the Unified Process (UP) does the project proceed with iterations\nfocused on developing small, production-worthy pieces of software? [1]\n    1. Inception\n    2. Elaboration\n   3. Construction ✓","practice":"14. During which phase of the Unified Process (UP) does the project proceed with iterations\nfocused on developing small, production-worthy pieces of software? [1]\n    1. Inception\n    2. Elaboration\n   3. Construction","answer":"14. During which phase of the Unified Process (UP) does the project proceed with iterations\nfocused on developing small, production-worthy pieces of software? [1]\n    1. Inception\n    2. Elaboration\n   3. Construction ✓"},{"mark":2,"section":"2 POINT QUESTIONS","raw":"12.Which structural and cultural characteristics are likely to make it easier for an\norganization to transition into using an agile methodology? [2]\n\n =Employees work in small teams and are accustomed to deciding how best to complete their tasks\n\n=Employees have clear roles and are given detailed work instructions\n\nEmployees do not compete with one another to achieve the best results\n\nEmployees are given only the information they need to get their work done","practice":"12.Which structural and cultural characteristics are likely to make it easier for an\norganization to transition into using an agile methodology? [2]\n\n Employees work in small teams and are accustomed to deciding how best to complete their tasks\n\nEmployees have clear roles and are given detailed work instructions\n\nEmployees do not compete with one another to achieve the best results\n\nEmployees are given only the information they need to get their work done","answer":"12.Which structural and cultural characteristics are likely to make it easier for an\norganization to transition into using an agile methodology? [2]\n\n =Employees work in small teams and are accustomed to deciding how best to complete their tasks\n\n=Employees have clear roles and are given detailed work instructions\n\nEmployees do not compete with one another to achieve the best results\n\nEmployees are given only the information they need to get their work done"},{"mark":null,"section":"QUESTIONS WITH NO POINT VALUE SHOWN","raw":"4. What does a risk burndown chart track over time in an agile project?\nSeverity of different project risk\n=team velocity\ncustomer satisfaction ratings","practice":"4. What does a risk burndown chart track over time in an agile project?\nSeverity of different project risk\nteam velocity\ncustomer satisfaction ratings","answer":"4. What does a risk burndown chart track over time in an agile project?\nSeverity of different project risk\n=team velocity\ncustomer satisfaction ratings"},{"mark":null,"section":"QUESTIONS WITH NO POINT VALUE SHOWN","raw":"5. What is the purpose of spike in agile development\nTo Complete a user story\n=To resolve technical certainties quickly\nTo document project formally","practice":"5. What is the purpose of spike in agile development\nTo Complete a user story\nTo resolve technical certainties quickly\nTo document project formally","answer":"5. What is the purpose of spike in agile development\nTo Complete a user story\n=To resolve technical certainties quickly\nTo document project formally"},{"mark":null,"section":"QUESTIONS WITH NO POINT VALUE SHOWN","raw":"6.How are risks monitored in agile teams?\nRecorded in a formal risk register\n=Monitor using highly visible information radiators\nDiscussed only during iteration review meetings","practice":"6.How are risks monitored in agile teams?\nRecorded in a formal risk register\nMonitor using highly visible information radiators\nDiscussed only during iteration review meetings","answer":"6.How are risks monitored in agile teams?\nRecorded in a formal risk register\n=Monitor using highly visible information radiators\nDiscussed only during iteration review meetings"},{"mark":null,"section":"QUESTIONS WITH NO POINT VALUE SHOWN","raw":"4.The customer, development team, and other stakeholders spend time on up-front\nplanning, with emphasis on determining the customer’s vision for a product, establishing\nrequirements, prioritizing required features, and developing a tentative plan for what will be\ndeveloped in each iteration.\nAnswer is not showing (F2)","practice":"4.The customer, development team, and other stakeholders spend time on up-front\nplanning, with emphasis on determining the customer’s vision for a product, establishing\nrequirements, prioritizing required features, and developing a tentative plan for what will be\ndeveloped in each iteration.\nAnswer is not showing (F2)","answer":"4.The customer, development team, and other stakeholders spend time on up-front\nplanning, with emphasis on determining the customer’s vision for a product, establishing\nrequirements, prioritizing required features, and developing a tentative plan for what will be\ndeveloped in each iteration.\nAnswer is not showing (F2)"},{"mark":8,"section":"8 POINT QUESTIONS","raw":"22. Summarize the key points about Capability Maturity Model Integration (CMMI) (max. 15 words!) [8]\nThe correct answer is: CMMI provides discipline through defined activities, goals, and practices for process enhancement.","practice":"22. Summarize the key points about Capability Maturity Model Integration (CMMI) (max. 15 words!) [8]","answer":"22. Summarize the key points about Capability Maturity Model Integration (CMMI) (max. 15 words!) [8]\nThe correct answer is: CMMI provides discipline through defined activities, goals, and practices for process enhancement."},{"mark":2,"section":"2 POINT QUESTIONS","raw":"15. How is the Scrum activity called where the team defines the tasks and goals for the upcoming iteration? Max. two words! [2]\n-- Sprint planning","practice":"15. How is the Scrum activity called where the team defines the tasks and goals for the upcoming iteration? Max. two words! [2]","answer":"15. How is the Scrum activity called where the team defines the tasks and goals for the upcoming iteration? Max. two words! [2]\n-- Sprint planning"},{"mark":1,"section":"1 POINT QUESTIONS","raw":"16. The Adaptive Software Development (ASD) methodology consists of which phases? [1]\n-- Speculate, Collaborate, Learn","practice":"16. The Adaptive Software Development (ASD) methodology consists of which phases? [1]","answer":"16. The Adaptive Software Development (ASD) methodology consists of which phases? [1]\n-- Speculate, Collaborate, Learn"}];
+let pool = [...allQuestions];
+let index = 0;
+let results = {};
+let userSelections = {};
+let examStarted = false;
+let examFinished = false;
+let timeRemaining = 45 * 60;
+let timerInterval = null;
+let freeTextCheckTimer = null;
+
+const el = id => document.getElementById(id);
+
+function keyFor(q) {
+  return q.section + "::" + q.raw;
+}
+
+function labelFor(q) {
+  return q.mark === null ? "No points shown" : q.mark + "-point question";
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;");
+}
+
+function normalizeChoice(value) {
+  return String(value)
+    .replace(/^[0-9]+[.)]\s*/, "")
+    .replace(/^[A-Za-z][.)]\s*/, "")
+    .replace(/[✓]/g, "")
+    .replace(/^=\s*/, "")
+    .trim()
+    .toLowerCase();
+}
+
+function parseOptions(q) {
+  if (q.mark !== 1 && q.mark !== 2) {
+    return null;
+  }
+
+  const lines = (q.practice || "")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  const options = [];
+  const seen = new Set();
+
+  const markerIndex = lines.findIndex(line => /\[\d+\]/.test(line));
+  const candidateLines = markerIndex === -1 ? lines.slice(1) : lines.slice(markerIndex + 1);
+
+  for (const line of candidateLines) {
+    if (line.startsWith("The correct answer is:")) continue;
+    if (line.startsWith("Answer is not showing")) continue;
+    if (line.startsWith("--")) continue;
+    if (line.includes("[") && line.includes("]")) continue;
+    if (!line || line.length > 140) continue;
+
+    const normalized = normalizeChoice(line);
+    if (!normalized || normalized.includes("max") || normalized.includes("phrase") || normalized.includes("word") || normalized.includes("question")) {
+      continue;
+    }
+
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      options.push(line.replace(/^[0-9]+[.)]\s*/, "").replace(/^[A-Za-z][.)]\s*/, "").trim());
+    }
+  }
+
+  return options.length >= 2 ? options : null;
+}
+
+function parseExpectedAnswers(q) {
+  const source = `${q.answer || ""}\n${q.raw || ""}`;
+  const answers = [];
+  const seen = new Set();
+
+  for (const line of source.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("The correct answer is:")) continue;
+    if (trimmed.startsWith("Answer is not showing")) continue;
+    if (trimmed.startsWith("--")) continue;
+
+    const cleaned = trimmed
+      .replace(/^[0-9]+[.)]\s*/, "")
+      .replace(/^[A-Za-z][.)]\s*/, "")
+      .replace(/^=\s*/, "")
+      .replace(/[✓]/g, "")
+      .trim();
+
+    if (!cleaned) continue;
+
+    if (trimmed.startsWith("=") || trimmed.includes("✓")) {
+      const normalized = normalizeChoice(cleaned);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        answers.push(normalized);
+      }
+    }
+  }
+
+  return answers;
+}
+
+function normalizeText(value) {
+  return String(value)
+    .toLowerCase()
+    .replace(/[.,!?;:]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function parseFreeTextExpected(q) {
+  const source = q.answer || "";
+  const dashMatch = source.match(/--\s*([\s\S]+)/);
+  const correctMatch = source.match(/The correct answer is:\s*([\s\S]+)/);
+  const raw = dashMatch ? dashMatch[1] : correctMatch ? correctMatch[1] : null;
+  if (!raw) return null;
+
+  const expected = raw.replace(/\s+/g, " ").trim();
+  const words = expected.split(/\s+/).filter(Boolean);
+
+  if (expected.includes(",")) {
+    const parts = expected.split(",").map(p => p.trim()).filter(Boolean);
+    const partsShortEnough = parts.every(p => p.split(/\s+/).filter(Boolean).length <= 4);
+    if (partsShortEnough && words.length <= 12) {
+      return { type: "list", parts };
+    }
+    return null;
+  }
+
+  if (words.length <= 6) {
+    const alternatives = expected.split("/").map(a => a.trim()).filter(Boolean);
+    return { type: "exact", alternatives: alternatives.length > 1 ? alternatives : [expected] };
+  }
+
+  return null;
+}
+
+function checkFreeTextAnswer(q, value) {
+  const key = keyFor(q);
+  const trimmedValue = (value || "").trim();
+  if (!trimmedValue) return;
+
+  const expected = parseFreeTextExpected(q);
+  if (!expected) return;
+
+  const normalizedUser = normalizeText(trimmedValue);
+  let isCorrect = false;
+
+  if (expected.type === "exact") {
+    isCorrect = expected.alternatives.some(alt => {
+      const normalizedAlt = normalizeText(alt);
+      return normalizedUser === normalizedAlt || normalizedUser.includes(normalizedAlt) || normalizedAlt.includes(normalizedUser);
+    });
+  } else if (expected.type === "list") {
+    isCorrect = expected.parts.every(part => normalizedUser.includes(normalizeText(part)));
+  }
+
+  results[key] = isCorrect ? "correct" : "wrong";
+  localStorage.setItem("agilePracticeResults", JSON.stringify(results));
+  updateScoreStats();
+
+  showFeedback(isCorrect ? "Correct answer!" : `Wrong answer. Correct: ${expected.type === "list" ? expected.parts.join(", ") : expected.alternatives[0]}`, isCorrect ? "correct" : "wrong");
+}
+
+function getStoredSelection(q) {
+  const key = keyFor(q);
+  return userSelections[key];
+}
+
+function saveSelection(q, value) {
+  const key = keyFor(q);
+  userSelections[key] = value;
+  localStorage.setItem("agilePracticeSelections", JSON.stringify(userSelections));
+}
+
+function showFeedback(message, type = "info") {
+  const feedback = el("feedbackBox");
+  feedback.textContent = message;
+  feedback.className = `feedback show ${type}`;
+}
+
+function updateExamUI() {
+  const timer = el("timerDisplay");
+  if (timer) {
+    const minutes = String(Math.floor(timeRemaining / 60)).padStart(2, "0");
+    const seconds = String(timeRemaining % 60).padStart(2, "0");
+    timer.textContent = `${minutes}:${seconds}`;
+  }
+
+  const startBtn = el("startExamBtn");
+  if (startBtn) {
+    startBtn.textContent = examFinished ? "Exam finished" : examStarted ? "Exam in progress" : "Start exam";
+    startBtn.disabled = examStarted || examFinished;
+  }
+
+  const submitBtn = el("submitExamBtn");
+  if (submitBtn) {
+    submitBtn.disabled = !examStarted || examFinished;
+  }
+
+  const markFilter = el("markFilter");
+  if (markFilter) {
+    markFilter.disabled = false;
+  }
+
+  const shuffleBtn = el("shuffleBtn");
+  if (shuffleBtn) {
+    shuffleBtn.disabled = false;
+  }
+
+  const resetBtn = el("resetBtn");
+  if (resetBtn) {
+    resetBtn.disabled = false;
+  }
+
+  const overlay = el("examOverlay");
+  if (overlay) {
+    overlay.classList.toggle("hidden", examStarted || examFinished);
+  }
+}
+
+function startExam() {
+  if (examFinished) return;
+  examStarted = true;
+  examFinished = false;
+  timeRemaining = 45 * 60;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeRemaining -= 1;
+    updateExamUI();
+    if (timeRemaining <= 0) finishExam("time");
+  }, 1000);
+  updateExamUI();
+  showFeedback("Exam started. Answer each question carefully.", "info");
+  render();
+}
+
+function finishExam(reason = "submit") {
+  if (examFinished) return;
+  examFinished = true;
+  examStarted = false;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+  updateExamUI();
+  const correctCount = Object.values(results).filter(v => v === "correct").length;
+  const wrongCount = Object.values(results).filter(v => v === "wrong").length;
+  const reviewCount = Object.values(results).filter(v => v === "review").length;
+  const total = pool.length;
+  const overlay = el("examOverlay");
+  if (overlay) {
+    overlay.classList.remove("hidden");
+    overlay.innerHTML = `
+      <div class="exam-overlay-card">
+        <h2>${reason === "time" ? "Time is up!" : "Exam submitted"}</h2>
+        <p>Score: ${correctCount} / ${total} correct.<br>${wrongCount} wrong, ${reviewCount} marked for review.</p>
+        <button id="reviewExamBtn" class="primary">Review answers</button>
+      </div>`;
+    const reviewBtn = document.getElementById("reviewExamBtn");
+    if (reviewBtn) {
+      reviewBtn.addEventListener("click", () => {
+        overlay.classList.add("hidden");
+        render();
+      });
+    }
+  }
+  render();
+  showFeedback(reason === "time" ? "Time is up. Your exam has been submitted." : "Exam submitted. Answers are now revealed.", "info");
+}
+
+function renderAnswerInput(q) {
+  const container = el("answerInputArea");
+  const feedback = el("feedbackBox");
+  const key = keyFor(q);
+  const saved = getStoredSelection(q);
+
+  if (q.mark === 1 || q.mark === 2) {
+    const options = parseOptions(q);
+    if (options) {
+      const multi = q.mark === 2;
+      const inputType = multi ? "checkbox" : "radio";
+      const optionMarkup = options.map(option => {
+        const safeValue = escapeHtml(option);
+        const checked = Array.isArray(saved)
+          ? saved.includes(option)
+          : saved === option;
+        return `
+          <label class="choice-option">
+            <input type="${inputType}" name="${escapeHtml(key)}" value="${safeValue}" ${checked ? "checked" : ""}>
+            <span>${safeValue}</span>
+          </label>`;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="choice-group">
+          <div class="choice-label">${multi ? "Choose all that apply" : "Choose the best answer"}</div>
+          ${optionMarkup}
+        </div>`;
+
+      container.querySelectorAll("input").forEach(input => {
+        input.addEventListener("change", () => {
+          let selectedValue;
+          if (multi) {
+            selectedValue = Array.from(container.querySelectorAll(`input[name="${escapeHtml(key)}"]:checked`)).map(el => el.value);
+          } else {
+            selectedValue = container.querySelector(`input[name="${escapeHtml(key)}"]:checked`)?.value || "";
+          }
+          saveSelection(q, selectedValue);
+          checkMcqAnswer(q, selectedValue);
+        });
+      });
+
+      if (results[key] === "correct" || results[key] === "wrong") {
+        checkMcqAnswer(q, saved);
+      }
+      return;
+    }
+  }
+
+  container.innerHTML = `
+    <label class="input-label" for="freeTextAnswer">Your answer</label>
+    <textarea id="freeTextAnswer" class="answer-textarea" rows="4" placeholder="Type your answer here"></textarea>`;
+
+  const textarea = el("freeTextAnswer");
+  if (textarea) {
+    textarea.value = saved || "";
+    textarea.disabled = !examStarted && !examFinished;
+    textarea.addEventListener("input", event => {
+      const value = event.target.value;
+      saveSelection(q, value);
+      if (freeTextCheckTimer) clearTimeout(freeTextCheckTimer);
+      freeTextCheckTimer = setTimeout(() => checkFreeTextAnswer(q, value), 700);
+    });
+    textarea.addEventListener("blur", event => {
+      if (freeTextCheckTimer) clearTimeout(freeTextCheckTimer);
+      checkFreeTextAnswer(q, event.target.value);
+    });
+  }
+
+  if (saved && (results[key] === "correct" || results[key] === "wrong")) {
+    checkFreeTextAnswer(q, saved);
+  } else {
+    feedback.className = "feedback";
+    feedback.textContent = "";
+  }
+}
+
+function updateScoreStats() {
+  el("correctStat").textContent = Object.values(results).filter(v => v === "correct").length;
+  el("wrongStat").textContent = Object.values(results).filter(v => v === "wrong").length;
+  el("reviewStat").textContent = Object.values(results).filter(v => v === "review").length;
+}
+
+function checkMcqAnswer(q, selected) {
+  const key = keyFor(q);
+
+  if (!selected || (Array.isArray(selected) && !selected.length) || (typeof selected === "string" && !selected.trim())) {
+    return;
+  }
+
+  const expected = parseExpectedAnswers(q);
+  if (!expected.length) {
+    showFeedback("This question does not have an auto-checkable answer in the data.", "info");
+    return;
+  }
+
+  const selectedValues = Array.isArray(selected) ? selected : [selected];
+  const normalizedSelected = selectedValues.map(normalizeChoice);
+  const isCorrect = normalizedSelected.every(value => expected.includes(value)) && expected.every(value => normalizedSelected.includes(value));
+
+  results[key] = isCorrect ? "correct" : "wrong";
+  localStorage.setItem("agilePracticeResults", JSON.stringify(results));
+  updateScoreStats();
+
+  if (isCorrect) {
+    showFeedback("Correct answer!", "correct");
+  } else {
+    const options = parseOptions(q) || [];
+    const correctOptions = options.filter(option => expected.includes(normalizeChoice(option)));
+    const correctText = correctOptions.length ? correctOptions.join(", ") : expected.join(", ");
+    showFeedback(`Wrong answer. Correct: ${correctText}`, "wrong");
+  }
+}
+
+function render() {
+  el("totalStat").textContent = pool.length;
+  updateScoreStats();
+  updateExamUI();
+
+  if (!pool.length) {
+    el("questionText").textContent = "No questions found for this filter.";
+    el("answerInputArea").innerHTML = "";
+    el("answerBox").classList.remove("show");
+    el("selfCheck").classList.remove("show");
+    el("counter").textContent = "";
+    el("markBadge").textContent = "Empty set";
+    return;
+  }
+
+  index = Math.max(0, Math.min(index, pool.length - 1));
+  const q = pool[index];
+  el("questionText").textContent = q.practice;
+  el("answerText").textContent = q.answer;
+  if (examFinished) {
+    el("answerBox").classList.add("show");
+    el("selfCheck").classList.add("show");
+  } else {
+    el("answerBox").classList.remove("show");
+    el("selfCheck").classList.remove("show");
+  }
+  el("revealBtn").textContent = "Reveal answer";
+  el("revealBtn").disabled = !examStarted && !examFinished;
+  el("feedbackBox").className = "feedback";
+  el("feedbackBox").textContent = "";
+  el("markBadge").textContent = labelFor(q);
+  el("counter").textContent = `Question ${index + 1} of ${pool.length}`;
+  el("progressBar").style.width = `${((index + 1) / pool.length) * 100}%`;
+  renderAnswerInput(q);
+}
+
+function next() {
+  if (!pool.length || (!examStarted && !examFinished)) return;
+  index = (index + 1) % pool.length;
+  render();
+}
+
+function prev() {
+  if (!pool.length || (!examStarted && !examFinished)) return;
+  index = (index - 1 + pool.length) % pool.length;
+  render();
+}
+
+function reveal() {
+  const visible = el("answerBox").classList.toggle("show");
+  el("selfCheck").classList.toggle("show", visible);
+  el("revealBtn").textContent = visible ? "Hide answer" : "Reveal answer";
+}
+
+function markResult(value) {
+  if (!pool.length) return;
+  results[keyFor(pool[index])] = value;
+  localStorage.setItem("agilePracticeResults", JSON.stringify(results));
+  render();
+  next();
+}
+
+function applyFilter() {
+  const value = el("markFilter").value;
+  pool = allQuestions.filter(q => {
+    if (value === "all") return true;
+    if (value === "none") return q.mark === null;
+    return q.mark === Number(value);
+  });
+  index = 0;
+  render();
+}
+
+function shuffle() {
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  index = 0;
+  render();
+}
+
+function reset() {
+  results = {};
+  userSelections = {};
+  examStarted = false;
+  examFinished = false;
+  timeRemaining = 45 * 60;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+  localStorage.removeItem("agilePracticeResults");
+  localStorage.removeItem("agilePracticeSelections");
+  el("markFilter").value = "all";
+  pool = [...allQuestions];
+  index = 0;
+  render();
+}
+
+try {
+  results = JSON.parse(localStorage.getItem("agilePracticeResults") || "{}");
+} catch (_) {
+  results = {};
+}
+
+try {
+  userSelections = JSON.parse(localStorage.getItem("agilePracticeSelections") || "{}");
+} catch (_) {
+  userSelections = {};
+}
+
+el("markFilter").addEventListener("change", applyFilter);
+el("shuffleBtn").addEventListener("click", shuffle);
+el("resetBtn").addEventListener("click", reset);
+el("nextTopBtn").addEventListener("click", next);
+el("nextBtn").addEventListener("click", next);
+el("prevBtn").addEventListener("click", prev);
+el("revealBtn").addEventListener("click", reveal);
+el("correctBtn").addEventListener("click", () => markResult("correct"));
+el("reviewBtn").addEventListener("click", () => markResult("review"));
+el("startExamBtn").addEventListener("click", startExam);
+el("submitExamBtn").addEventListener("click", () => finishExam("submit"));
+el("beginExamBtn").addEventListener("click", startExam);
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") prev();
+  if (e.key === " ") {
+    e.preventDefault();
+    reveal();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
