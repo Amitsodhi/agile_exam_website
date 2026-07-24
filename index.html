@@ -244,6 +244,7 @@ button:disabled { opacity:.6; cursor:not-allowed; transform:none; }
     <div class="actions">
       <button id="prevBtn">Previous</button>
       <button id="revealBtn" class="secondary">Reveal answer</button>
+      <button id="submitAnswerBtn" class="secondary">Submit answer</button>
       <button id="nextBtn" class="primary">Next question</button>
     </div>
   </main>
@@ -261,7 +262,6 @@ let examStarted = false;
 let examFinished = false;
 let timeRemaining = 45 * 60;
 let timerInterval = null;
-let freeTextCheckTimer = null;
 
 const el = id => document.getElementById(id);
 
@@ -401,7 +401,10 @@ function checkFreeTextAnswer(q, value) {
   if (!trimmedValue) return;
 
   const expected = parseFreeTextExpected(q);
-  if (!expected) return;
+  if (!expected) {
+    showFeedback("This is an open-ended question — use Reveal answer to check yourself.", "info");
+    return;
+  }
 
   const normalizedUser = normalizeText(trimmedValue);
   let isCorrect = false;
@@ -565,7 +568,13 @@ function renderAnswerInput(q) {
             selectedValue = container.querySelector(`input[name="${escapeHtml(key)}"]:checked`)?.value || "";
           }
           saveSelection(q, selectedValue);
-          checkMcqAnswer(q, selectedValue);
+          if (results[key] === "correct" || results[key] === "wrong") {
+            delete results[key];
+            localStorage.setItem("agilePracticeResults", JSON.stringify(results));
+            updateScoreStats();
+            feedback.className = "feedback";
+            feedback.textContent = "";
+          }
         });
       });
 
@@ -585,14 +594,14 @@ function renderAnswerInput(q) {
     textarea.value = saved || "";
     textarea.disabled = !examStarted && !examFinished;
     textarea.addEventListener("input", event => {
-      const value = event.target.value;
-      saveSelection(q, value);
-      if (freeTextCheckTimer) clearTimeout(freeTextCheckTimer);
-      freeTextCheckTimer = setTimeout(() => checkFreeTextAnswer(q, value), 700);
-    });
-    textarea.addEventListener("blur", event => {
-      if (freeTextCheckTimer) clearTimeout(freeTextCheckTimer);
-      checkFreeTextAnswer(q, event.target.value);
+      saveSelection(q, event.target.value);
+      if (results[key] === "correct" || results[key] === "wrong") {
+        delete results[key];
+        localStorage.setItem("agilePracticeResults", JSON.stringify(results));
+        updateScoreStats();
+        feedback.className = "feedback";
+        feedback.textContent = "";
+      }
     });
   }
 
@@ -669,6 +678,7 @@ function render() {
   }
   el("revealBtn").textContent = "Reveal answer";
   el("revealBtn").disabled = !examStarted && !examFinished;
+  el("submitAnswerBtn").disabled = !examStarted && !examFinished;
   el("feedbackBox").className = "feedback";
   el("feedbackBox").textContent = "";
   el("markBadge").textContent = labelFor(q);
@@ -693,6 +703,24 @@ function reveal() {
   const visible = el("answerBox").classList.toggle("show");
   el("selfCheck").classList.toggle("show", visible);
   el("revealBtn").textContent = visible ? "Hide answer" : "Reveal answer";
+}
+
+function submitAnswer() {
+  if (!pool.length) return;
+
+  const q = pool[index];
+  const selected = getStoredSelection(q);
+  const isEmpty = !selected || (Array.isArray(selected) && !selected.length) || (typeof selected === "string" && !selected.trim());
+  if (isEmpty) {
+    showFeedback("Please answer the question first.", "info");
+    return;
+  }
+
+  if (parseOptions(q)) {
+    checkMcqAnswer(q, selected);
+  } else {
+    checkFreeTextAnswer(q, selected);
+  }
 }
 
 function markResult(value) {
@@ -758,6 +786,7 @@ el("nextTopBtn").addEventListener("click", next);
 el("nextBtn").addEventListener("click", next);
 el("prevBtn").addEventListener("click", prev);
 el("revealBtn").addEventListener("click", reveal);
+el("submitAnswerBtn").addEventListener("click", submitAnswer);
 el("correctBtn").addEventListener("click", () => markResult("correct"));
 el("reviewBtn").addEventListener("click", () => markResult("review"));
 el("startExamBtn").addEventListener("click", startExam);
